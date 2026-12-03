@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TasteMatch</title>
+<style>
+  :root {
+    --bg: #0e0f13; --panel: #171920; --panel2: #1f222b; --line: #2a2e39;
+    --text: #e9ebf0; --muted: #8b91a1; --accent: #1ed760; --amber: #f5b83d; --red: #ff5d6c;
+    --band: rgba(30, 215, 96, .16); --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  header { display: flex; align-items: center; gap: 24px; padding: 18px 28px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(14,15,19,.92); backdrop-filter: blur(8px); z-index: 5; }
+  .logo { font-weight: 800; font-size: 19px; letter-spacing: -.3px; }
+  .logo span { color: var(--accent); }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; color: var(--muted); font: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+  nav button.on, nav button:hover { color: var(--text); background: var(--panel2); }
+  .stat { margin-left: auto; color: var(--muted); font-size: 13px; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 24px 80px; }
+  section { display: none; } section.on { display: block; }
+  h1 { font-size: 28px; letter-spacing: -.5px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .row { display: flex; gap: 12px; }
+  input[type=text] { flex: 1; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font: inherit; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  .btn { background: var(--accent); color: #062b13; border: 0; border-radius: 12px; padding: 0 22px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.sm { padding: 8px 14px; font-size: 13px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .err { color: var(--red); margin-top: 12px; }
+
+  /* result */
+  .result { margin-top: 22px; display: grid; gap: 18px; }
+  .song { display: flex; gap: 18px; align-items: center; }
+  .song img { width: 96px; height: 96px; border-radius: 10px; background: var(--panel2); object-fit: cover; }
+  .song .t { font-size: 21px; font-weight: 700; }
+  .score { margin-left: auto; text-align: right; }
+  .score .num { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
+  .verdict { display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+  .v-listen { color: var(--accent); } .bg-listen { background: rgba(30,215,96,.15); color: var(--accent); }
+  .v-maybe { color: var(--amber); }  .bg-maybe { background: rgba(245,184,61,.15); color: var(--amber); }
+  .v-skip { color: var(--red); }     .bg-skip { background: rgba(255,93,108,.15); color: var(--red); }
+  .explain { color: var(--muted); margin-top: 14px; }
+  audio { width: 100%; margin-top: 14px; height: 36px; }
+
+  .feat { display: grid; grid-template-columns: 150px 1fr 130px; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .feat:last-child { border: 0; }
+  .feat .name { font-weight: 600; font-size: 14px; }
+  .feat .val { text-align: right; font-size: 13px; }
+  .track { position: relative; height: 22px; }
+  .track .axis { position: absolute; top: 10px; left: 0; right: 0; height: 2px; background: var(--line); border-radius: 2px; }
+  .track .band { position: absolute; top: 4px; height: 14px; background: var(--band); border-radius: 4px; border: 1px solid rgba(30,215,96,.35); }
+  .track .mean { position: absolute; top: 2px; width: 2px; height: 18px; background: var(--accent); }
+  .track .dot { position: absolute; top: 3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--bg); }
+  .zone { font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+  .z-in { background: rgba(30,215,96,.15); color: var(--accent); }
+  .z-bit { background: rgba(245,184,61,.15); color: var(--amber); }
+  .z-way { background: rgba(255,93,108,.15); color: var(--red); }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 6px; border-radius: 3px; }
+
+  .list { display: grid; gap: 2px; }
+  .li { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 10px; }
+  .li:hover { background: var(--panel2); }
+  .li img { width: 36px; height: 36px; border-radius: 6px; background: var(--panel2); }
+  .li .r { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+  /* profile */
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .pf { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .pf .h { display: flex; justify-content: space-between; align-items: baseline; }
+  .pf .h b { font-size: 15px; }
+  .pf .big { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .pf svg { width: 100%; height: 56px; margin: 8px 0 4px; display: block; }
+  .pf .w { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .pf input[type=range] { flex: 1; accent-color: var(--accent); }
+  .group-h { color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-size: 12px; margin: 26px 0 10px; }
+
+  /* import */
+  .steps { counter-reset: s; display: grid; gap: 14px; }
+  .step { display: flex; gap: 14px; }
+  .step::before { counter-increment: s; content: counter(s); flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; color: var(--accent); }
+  .drop { margin-top: 18px; border: 2px dashed var(--line); border-radius: var(--radius); padding: 34px; text-align: center; cursor: pointer; transition: .15s; }
+  .drop.hover { border-color: var(--accent); background: var(--band); }
+  .bar { height: 10px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  a { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: r .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  @media (max-width: 700px) {
+    header { flex-wrap: wrap; padding: 14px 16px; gap: 10px; } .stat { margin-left: 0; width: 100%; }
+    main { padding: 22px 16px 60px; } .feat { grid-template-columns: 100px 1fr 90px; gap: 8px; }
+    .song { flex-wrap: wrap; } .score { margin-left: 0; text-align: left; } .row { flex-direction: column; } .btn { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Taste<span>Match</span></div>
+  <nav>
+    <button data-tab="check" class="on">Check a song</button>
+    <button data-tab="profile">My taste</button>
+    <button data-tab="library">My songs</button>
+    <button data-tab="import">Import</button>
+  </nav>
+  <div class="stat" id="stat"></div>
+</header>
+
+<main>
+  <!-- CHECK -->
+  <section id="check" class="on">
+    <h1>Someone recommended a song?</h1>
+    <p class="sub">Paste the Spotify link (or type "artist - song"). I'll compare its sound to everything you've liked.</p>
+    <div class="row">
+      <input type="text" id="q" placeholder="https://open.spotify.com/track/…   or   Fred again.. - Delilah" autocomplete="off">
+      <button class="btn" id="go">Check it</button>
+    </div>
+    <div id="checkErr" class="err"></div>
+    <div id="result"></div>
+    <h2>Recently checked</h2>
+    <div class="list" id="history"><div class="muted small">Nothing yet.</div></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="profile">
+    <h1>Your taste, in numbers</h1>
+    <p class="sub">For every measurement: your average, your standard deviation (how spread out you are), and the range where 80% of your liked songs sit (green band). The slider sets how much that measurement counts when judging a new song.</p>
+    <div class="card"><b>What decides the match?</b>
+      <div class="pf-blend" style="display:flex;gap:12px;align-items:center;margin-top:10px"><span class="small">Sound only</span>
+      <input type="range" id="blend" min="0" max="1" step="0.05" aria-label="Balance between sound and genre and artists" style="flex:1;accent-color:var(--accent)">
+      <span class="small">Genre &amp; artists only</span></div></div>
+    <div id="profileBody"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="library">
+    <h1>Your liked songs</h1>
+    <p class="sub" id="libSub"></p>
+    <button class="btn ghost sm" id="retry">Retry songs that failed</button>
+    <div class="card" style="margin-top:14px; padding:8px 16px;"><table><thead><tr><th>Song</th><th>Artist</th><th>Vibe data</th><th>Bass/sound data</th></tr></thead><tbody id="libRows"></tbody></table></div>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="import">
+    <h1>Import your liked songs</h1>
+    <p class="sub">One-time setup, about 2 minutes of your time. You can re-import later to add new likes — songs already analysed are skipped.</p>
+    <div class="card">
+      <div class="steps">
+        <div class="step"><div>Open <a href="https://exportify.app" target="_blank" rel="noopener">exportify.app</a> and click <b>Get Started</b>. Log in with your Spotify account and allow it to read your library (it only reads; it can't change anything).</div></div>
+        <div class="step"><div>Find <b>Liked Songs</b> at the top of the list and click its <b>Export</b> button. A <code>.csv</code> file downloads.</div></div>
+        <div class="step"><div>Drop that file in the box below. I'll fetch the data for every song — this runs by itself and can take a while for big libraries (roughly 1–2 seconds per song). You can leave the page open and use other tabs meanwhile.</div></div>
+      </div>
+      <div class="drop" id="drop">
+        <b>Drop your CSV here</b> or click to choose<br>
+        <span class="muted small">Also accepts YourLibrary.json from Spotify's "Download your data"</span>
+        <input type="file" id="file" accept=".csv,.json" hidden>
+      </div>
+      <div id="jobBox" style="display:none; margin-top:18px;">
+        <div id="jobPhase"></div>
+        <div class="bar"><div id="jobBar"></div></div>
+        <div class="muted small" id="jobCount" style="margin-top:6px;"></div>
+      </div>
+      <div id="importErr" class="err"></div>
+    </div>
+    <h2>Where the numbers come from</h2>
+    <div class="card small muted">
+      <p style="margin-top:0"><b style="color:var(--text)">Vibe data</b> (energy, danceability, mood, tempo, loudness, acoustic, instrumental, speechiness, live feel) comes from <b>ReccoBeats</b>, a free service that has the same kind of measurements Spotify used to give out.</p>
+      <p style="margin-bottom:0"><b style="color:var(--text)">Bass & sound data</b> (sub-bass, mid-bass, bass punch, brightness, treble, dynamics, busyness) is measured right here on your laptop from the song's free 30-second preview on <b>Deezer</b>, by splitting the audio into frequencies and measuring how much energy sits in each range.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = async (url, opts = {}) => {
+  const r = await fetch(url, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || `Error ${r.status}`);
+  return j;
+};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let STATE = null, PROFILE = null;
+
+function fmt(v, unit) {
+  if (v == null || !isFinite(v)) return '–';
+  if (unit === 'BPM') return Math.round(v) + ' BPM';
+  if (unit === 'Hz') return Math.round(v) + ' Hz';
+  if (unit === '%') return v.toFixed(1) + '%';
+  if (unit === 'dB') return v.toFixed(1) + ' dB';
+  if (unit === '/s') return v.toFixed(1) + '/s';
+  return v.toFixed(2);
+}
+
+// ---- tabs
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
+function show(tab) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === tab));
+  if (tab === 'profile') loadProfile();
+  if (tab === 'library') loadLibrary();
+}
+
+// ---- state / job polling
+async function refresh() {
+  STATE = await api('/api/state');
+  $('#stat').textContent = STATE.count
+    ? `${STATE.count} liked songs · ${STATE.with_audio} with bass data · ${STATE.with_vibe} with vibe data`
+    : 'No songs imported yet';
+  const j = STATE.job;
+  if (j.running || j.phase === 'done' || j.phase === 'error') {
+    $('#jobBox').style.display = 'block';
+    $('#jobPhase').innerHTML = j.running ? `<span class="spin"></span>${esc(j.phase)}` : esc(j.phase === 'done' ? '✅ ' + j.message : '⚠️ ' + j.message);
+    const pct = j.total ? 100 * j.done / j.total : 0;
+    $('#jobBar').style.width = (j.running ? pct : 100) + '%';
+    $('#jobCount').textContent = j.running ? `${j.done} / ${j.total}` : '';
+  }
+  return STATE;
+}
+setInterval(() => refresh().then(s => { if (s.job.running) PROFILE = null; }), 2500);
+
+// ---- check
+$('#go').onclick = check;
+$('#q').addEventListener('keydown', e => e.key === 'Enter' && check());
+async function check() {
+  const q = $('#q').value.trim(); if (!q) return;
+  $('#checkErr').textContent = '';
+  $('#go').disabled = true;
+  $('#result').innerHTML = `<div class="card" style="margin-top:22px"><span class="spin"></span>Fetching the song and measuring its sound… (takes a few seconds)</div>`;
+  try {
+    if (!PROFILE) PROFILE = await api('/api/profile');
+    const r = await api('/api/check', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q})});
+    renderResult(r);
+    loadHistory();
+  } catch (e) { $('#result').innerHTML = ''; $('#checkErr').textContent = e.message; }
+  $('#go').disabled = false;
+}
+
+function rangeBar(f, val) {
+  // show p10..p90 band, mean tick, and the song's dot on a shared axis
+  const lo = Math.min(f.min, val), hi = Math.max(f.max, val), span = (hi - lo) || 1;
+  const x = v => Math.max(0, Math.min(100, 100 * (v - lo) / span));
+  return `<div class="track"><div class="axis"></div>
+    <div class="band" style="left:${x(f.p10)}%; width:${x(f.p90) - x(f.p10)}%"></div>
+    <div class="mean" style="left:${x(f.mean)}%"></div>
+    ${val != null ? `<div class="dot" style="left:${x(val)}%; background:${'var(--text)'}"></div>` : ''}</div>`;
+}
+
+function renderResult(r) {
+  const s = r.song, prof = Object.fromEntries(PROFILE.features.map(f => [f.key, f]));
+  const v = r.verdict, label = {listen: 'Listen to it', maybe: 'Maybe', skip: 'Skip it', unknown: 'Not enough data'}[v];
+  const zoneCls = {'in your zone': 'z-in', 'a bit off': 'z-bit', 'way off': 'z-way'};
+  const feats = [...r.features].sort((a, b) => b.weight - a.weight);
+  const offs = r.features.filter(f => Math.abs(f.z) > 1.5 && f.weight > 0).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 2);
+  const ins = r.features.filter(f => Math.abs(f.z) <= 0.75 && f.weight >= 1).slice(0, 3);
+  let why = '';
+  if (ins.length) why += `Fits you on ${ins.map(f => f.label.toLowerCase()).join(', ')}. `;
+  if (offs.length) why += offs.map(f => `${f.z > 0 ? 'More' : 'Less'} ${f.label.toLowerCase()} than you usually go for`).join('; ') + '.';
+  const a = r.affinity;
+  let fitLine = '';
+  if (a) {
+    const parts = [a.same ? `${a.same} liked song${a.same > 1 ? 's' : ''} by the same artist` : 'no liked songs by this artist',
+      a.near ? `${a.near} by similar artists` : 'none by similar artists'];
+    const gs = a.genres.map(g => `${g} (${a.genre_counts[g]} in your library)`);
+    fitLine = `<div class="small" style="margin-top:10px"><b>Sound ${Math.round(r.sound ?? 0)}%</b> · <b>Genre &amp; artist ${Math.round(100 * a.fit)}%</b> <span class="muted">— ${esc(parts.join(', '))}${gs.length ? '. ' + esc(gs.join(', ')) : ''}</span></div>`;
+  }
+  const miss = [];
+  if (!r.used_affinity) miss.push('this score is based on sound only');
+  if (!r.sources.vibe) miss.push('vibe data (energy, mood, tempo…) wasn\'t available — paste a Spotify link to get it');
+  if (!r.sources.audio) miss.push('no 30s clip found, so bass wasn\'t measured');
+
+  $('#result').innerHTML = `<div class="result">
+    <div class="card">
+      <div class="song">
+        <img src="${esc(s.cover || '')}" alt="" onerror="this.style.visibility='hidden'">
+        <div><div class="t">${esc(s.name || 'Unknown song')}</div><div class="muted">${esc(s.artist || '')}</div>
+          ${r.already_liked ? '<div class="small" style="color:var(--accent)">♥ Already in your liked songs</div>' : ''}</div>
+        <div class="score"><div class="num v-${v}">${r.match == null ? '?' : Math.round(r.match) + '%'}</div>
+          <div class="verdict bg-${v}">${label}</div></div>
+      </div>
+      <div class="explain">${r.match == null ? '' : `This song fits your taste better than <b style="color:var(--text)">${Math.round(r.match)}%</b> of your own liked songs do. `}${esc(why)}</div>
+      ${fitLine}
+      ${miss.length ? `<div class="small" style="color:var(--amber); margin-top:8px">Note: ${esc(miss.join('; '))}.</div>` : ''}
+      ${s.preview ? `<audio controls preload="none" src="${esc(s.preview)}"></audio>` : ''}
+      <div style="margin-top:14px"><button class="btn ghost sm" id="likeBtn">I listened and liked it — add to my taste</button></div>
+    </div>
+    <div class="card">
+      <div class="legend"><span><i style="background:var(--band);border:1px solid rgba(30,215,96,.35)"></i>Where 80% of your liked songs sit</span><span><i style="background:var(--accent);width:3px"></i>Your average</span><span><i style="background:var(--text);border-radius:50%;width:10px"></i>This song</span></div>
+      ${feats.map(f => { const p = prof[f.key]; if (!p || !p.n) return ''; return `
+        <div class="feat"><div class="name" title="${esc(p.desc)}">${esc(f.label)}${f.weight === 0 ? ' <span class="muted small">(ignored)</span>' : ''}</div>
+          ${rangeBar(p, f.value)}
+          <div class="val">${fmt(f.value, f.unit)}<span class="zone ${zoneCls[f.zone]}">${f.zone}</span></div></div>`; }).join('')}
+    </div>
+    ${r.closest.length ? `<div class="card"><b>Most similar songs you already like</b><div class="list" style="margin-top:8px">
+      ${r.closest.map(c => `<div class="li"><div><div>${esc(c.name)}</div><div class="muted small">${esc(c.artist)}</div></div><div class="r">${(100 * Math.exp(-c.distance * c.distance / 2)).toFixed(0)}% similar</div></div>`).join('')}
+    </div></div>` : ''}
+  </div>`;
+  $('#likeBtn').onclick = async () => {
+    try { await api('/api/like', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: s.id})});
+      $('#likeBtn').textContent = '✓ Added to your taste'; $('#likeBtn').disabled = true; PROFILE = null; refresh();
+    } catch (e) { alert(e.message); }
+  };
+}
+
+async function loadHistory() {
+  const h = await api('/api/history');
+  if (!h.length) return;
+  $('#history').innerHTML = h.slice(0, 12).map(x => `<div class="li" data-q="${esc(x.song.id?.startsWith('q:') ? x.song.id.slice(2) : 'spotify:track:' + x.song.id)}" style="cursor:pointer">
+    <img src="${esc(x.song.cover || '')}" alt="" onerror="this.style.visibility='hidden'">
+    <div><div>${esc(x.song.name)}</div><div class="muted small">${esc(x.song.artist)}</div></div>
+    <div class="r"><b class="v-${x.verdict}">${x.match == null ? '?' : Math.round(x.match) + '%'}</b></div></div>`).join('');
+  document.querySelectorAll('#history .li').forEach(el => el.onclick = () => { $('#q').value = el.dataset.q; check(); scrollTo({top: 0, behavior: 'smooth'}); });
+}
+
+// ---- profile
+$('#blend').onchange = e => api('/api/blend', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({blend: +e.target.value})});
+async function loadProfile() {
+  await refresh();
+  $('#blend').value = STATE.blend;
+  PROFILE = await api('/api/profile');
+  if (!PROFILE.n) { $('#profileBody').innerHTML = `<div class="card muted">Import your liked songs first.</div>`; return; }
+  const weights = Object.fromEntries(STATE.features.map(f => [f.key, STATE.weights[f.key] ?? f.weight]));
+  const groups = {};
+  PROFILE.features.forEach(f => (groups[f.group] ||= []).push(f));
+  $('#profileBody').innerHTML = `<p class="muted small">Based on ${PROFILE.n} songs.</p>` + Object.entries(groups).map(([g, fs]) => `
+    <div class="group-h">${esc(g)}</div><div class="pgrid">${fs.map(f => f.n ? `
+      <div class="pf"><div class="h"><b>${esc(f.label)}</b><span class="muted small">${f.n} songs</span></div>
+        <div class="muted small">${esc(f.desc)}</div>
+        <div class="big">${fmt(f.mean, f.unit)} <span class="muted" style="font-size:14px;font-weight:500">± ${fmt(f.std, f.unit).replace(' BPM','').replace(' Hz','').replace(' dB','').replace('%','').replace('/s','')}</span></div>
+        ${hist(f)}
+        <div class="muted small">80% of your songs: ${fmt(f.p10, f.unit)} – ${fmt(f.p90, f.unit)}</div>
+        <div class="w">Matters <input type="range" min="0" max="3" step="0.1" value="${weights[f.key]}" data-k="${f.key}"><span>${(+weights[f.key]).toFixed(1)}×</span></div>
+      </div>` : `<div class="pf"><b>${esc(f.label)}</b><div class="muted small">No data yet.</div></div>`).join('')}</div>`).join('');
+  document.querySelectorAll('.pf input[type=range]').forEach(el => {
+    el.oninput = () => el.nextElementSibling.textContent = (+el.value).toFixed(1) + '×';
+    el.onchange = saveWeights;
+  });
+}
+function hist(f) {
+  const max = Math.max(...f.hist), n = f.hist.length, lo = f.edges[0], hi = f.edges[n], span = (hi - lo) || 1;
+  const x = v => 100 * (v - lo) / span;
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none">
+    <rect x="${x(f.p10)}" y="0" width="${x(f.p90) - x(f.p10)}" height="40" fill="rgba(30,215,96,.10)"/>
+    ${f.hist.map((h, i) => `<rect x="${i * 100 / n + 0.4}" width="${100 / n - 0.8}" y="${40 - 38 * h / max}" height="${38 * h / max}" rx="0.6" fill="${(f.edges[i] >= f.p10 && f.edges[i + 1] <= f.p90) ? '#1ed760' : '#3b4150'}"/>`).join('')}
+    <rect x="${x(f.mean) - 0.4}" y="0" width="0.8" height="40" fill="#e9ebf0"/></svg>`;
+}
+async function saveWeights() {
+  const w = {};
+  document.querySelectorAll('.pf input[type=range]').forEach(el => w[el.dataset.k] = +el.value);
+  await api('/api/weights', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({weights: w})});
+  PROFILE = null;
+}
+
+// ---- library
+async function loadLibrary() {
+  const rows = await api('/api/library');
+  const ok = rows.filter(r => r.audio).length;
+  $('#libSub').textContent = rows.length ? `${rows.length} songs. ${ok} have bass/sound data.` : 'No songs yet — go to Import.';
+  const mark = v => v === true ? '<span style="color:var(--accent)">✓</span>' : v === false ? '<span style="color:var(--red)">✗</span>' : '<span class="muted">…</span>';
+  $('#libRows').innerHTML = rows.slice(0, 3000).map(r => `<tr><td>${esc(r.name)}</td><td class="muted">${esc(r.artist)}</td><td>${mark(r.recco)}</td><td title="${esc(r.audio_error || '')}">${mark(r.audio)} <span class="muted small">${esc(r.audio_error || '')}</span></td></tr>`).join('');
+}
+$('#retry').onclick = async () => {
+  try { const r = await api('/api/retry', {method: 'POST'}); alert(`Retrying ${r.retrying} songs. Progress is shown on the Import tab.`); show('import'); }
+  catch (e) { alert(e.message); }
+};
+
+// ---- import
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+$('#file').onchange = e => e.target.files[0] && upload(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hover'); };
+drop.ondragleave = () => drop.classList.remove('hover');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hover'); e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]); };
+async function upload(file) {
+  $('#importErr').textContent = '';
+  const fd = new FormData(); fd.append('file', file);
+  try { const r = await api('/api/import', {method: 'POST', body: fd}); $('#jobBox').style.display = 'block'; $('#jobPhase').innerHTML = `<span class="spin"></span>Found ${r.found} songs, starting…`; PROFILE = null; }
+  catch (e) { $('#importErr').textContent = e.message; }
+}
+
+refresh().then(s => { if (!s.count) show('import'); });
+loadHistory().catch(() => {});
+</script>
+</body>
+</html>

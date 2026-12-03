@@ -1,0 +1,15 @@
+[project]
+name = "tastematch"
+version = "0.1.0"
+description = "Learns the sound of your Spotify liked songs and tells you whether a new song is worth your time."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.163.0",
+    "httpx>=0.28.1",
+    "librosa>=1.0.1",
+    "numpy>=2.5.4",
+    "python-multipart>=0.0.33",
+    "soundfile>=0.14.0",
+    "uvicorn>=0.54.0",
+]
